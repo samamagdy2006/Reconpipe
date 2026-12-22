@@ -4,12 +4,18 @@ A local dashboard for a subdomain recon pipeline: authorized scope, an attack-su
 view, a subdomain inventory with diff, run history, a schedule panel and exports.
 It is the working version of the graphite/teal concept mockup, not a static image.
 
-Two modes:
+## Two modes
 
 | Mode | What it does | Data |
-| --- | --- | --- |
-| **Demo** (default) | Everything works on seeded synthetic data. No network calls, no external tools. **Run recon** simulates a run, writes it to the database, and the history, diff, attack surface and table update for real. | `.test` hostnames, `10.20.x.x` addresses |
-| **Live** (`--live`) | Passive enumeration of the domains in your authorized scope with `subfinder` and `dnsx` from PATH. Results are stored the same way. | whatever those tools return |
+| :--- | :--- | :--- |
+| **Live (`--live`)** | Passive enumeration of authorized scope domains using `subfinder` and `dnsx`, stored in SQLite with run history and diffing. | Real passive recon output (`A`, `CNAME`, `PTR`) |
+| **Demo (fallback/preview)** | Seeded synthetic data for UI preview and diff testing without external tools. | `.test` hostnames, `10.20.x.x` addresses |
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+python server.py --live
 
 ## Run it
 
