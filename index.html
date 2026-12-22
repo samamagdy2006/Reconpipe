@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blush">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reconpipe — Recon Automation Pipeline</title>
+<meta name="description" content="Recon Automation Pipeline: authorized scope, subdomain inventory and run history." />
+<meta name="theme-color" content="#FDF8FA" />
+<script>
+  // apply the saved theme before first paint so there is no flash
+  (function () {
+    try {
+      var saved = localStorage.getItem("reconpipe-theme");
+      if (saved === "rose" || saved === "blush") document.documentElement.dataset.theme = saved;
+    } catch (e) {}
+  })();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 21 12 12 21 3 12Z' fill='none' stroke='%234FD1C5' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%234FD1C5'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+
+  <!-- icon rail -->
+  <aside class="rail" aria-label="Sections">
+    <div class="rail-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3 21 12 12 21 3 12Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>
+    </div>
+    <nav class="rail-nav">
+      <button class="rail-btn is-active" data-goto="overview" title="Overview" aria-label="Overview">
+        <svg viewBox="0 0 24 24" width="15" height="15"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <button class="rail-btn" data-goto="targets" title="Targets" aria-label="Targets">
+        <svg viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <button class="rail-btn" data-goto="runs" title="Runs" aria-label="Runs">
+        <svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 8h6M4 8v8h6M14 8h6M14 8v8h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <button class="rail-btn" data-goto="diff" title="Diff" aria-label="Diff">
+        <svg viewBox="0 0 24 24" width="15" height="15"><path d="M6 4v16M18 4v16M6 10h12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <button class="rail-btn" data-goto="reports" title="Reports" aria-label="Reports">
+        <svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 4.5h9l5 5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M14 4.5V10h5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </nav>
+    <div class="rail-foot" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 8v4.5l3 1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-name">RECONPIPE</span>
+        <span class="brand-sub">SUBFINDER · DNSX</span>
+      </div>
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-link is-active" data-goto="overview">Dashboard</button>
+        <button class="nav-link" data-goto="targets">Targets</button>
+        <button class="nav-link" data-goto="runs">Runs</button>
+        <button class="nav-link" data-goto="diff">Diff</button>
+        <button class="nav-link" data-goto="reports">Reports</button>
+        <button class="nav-link" data-goto="lookup">Public lookup</button>
+        <button class="nav-link" data-goto="settings">Settings</button>
+      </nav>
+      <div class="topbar-meta">
+        <span class="meta"><svg viewBox="0 0 24 24" width="12" height="12"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5V12l3 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>cron · daily <span id="cronTime">02:00</span> UTC</span>
+        <span class="meta"><svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 3.5 19 6v6c0 4-3 6.8-7 8.5-4-1.7-7-4.5-7-8.5V6Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Authorized scope only</span>
+        <div class="theme-switch" role="group" aria-label="Colour theme">
+          <button type="button" data-theme-set="blush" aria-pressed="true">Blush</button>
+          <button type="button" data-theme-set="rose" aria-pressed="false">Rose</button>
+        </div>
+        <span class="badge" id="modeBadge">CONCEPT MOCKUP</span>
+        <span class="avatar" title="Zeinab">ZN</span>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- ---------------- left column ---------------- -->
+      <div class="col-main">
+
+        <section class="panel scope" id="scopePanel">
+          <div class="panel-head">
+            <div class="panel-title-row">
+              <h1 class="panel-title">Authorized scope</h1>
+              <span class="count" id="scopeCount">3 domains</span>
+            </div>
+            <div class="panel-side">
+              <span class="dotline"><i class="dot ok"></i>permission on file · reviewed <span id="reviewed">21 Dec</span></span>
+              <span class="dotline"><i class="dot ok"></i>next scheduled run in <b id="nextIn">—</b></span>
+            </div>
+          </div>
+
+          <div class="chips" id="scopeChips"></div>
+
+          <div class="commands">
+            <div class="cmd">
+              <div class="cmd-head"><span class="cmd-name">subfinder</span><span class="cmd-label">ENUMERATION</span></div>
+              <code class="cmd-line" id="cmdSubfinder">-dL scope.txt -all -silent -o subs.txt</code>
+              <div class="cmd-note" id="cmdSubfinderNote">42 sources · passive only</div>
+            </div>
+            <div class="cmd">
+              <div class="cmd-head"><span class="cmd-name">dnsx</span><span class="cmd-label">RESOLUTION</span></div>
+              <code class="cmd-line" id="cmdDnsx">-l subs.txt -a -cname -json</code>
+              <div class="cmd-note" id="cmdDnsxNote">8 resolvers · 100 threads</div>
+            </div>
+          </div>
+
+          <div class="scope-actions">
+            <div class="btn-row">
+              <button class="btn btn-primary" id="runBtn">
+                <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M7 4.5v15l13-7.5Z" fill="currentColor"/></svg>
+                Run recon
+              </button>
+              <button class="btn" id="scheduleBtn">Schedule…</button>
+              <button class="btn" id="scopeBtn">Scope settings…</button>
+            </div>
+            <div class="toggles" id="flags"></div>
+          </div>
+        </section>
+
+        <section class="panel surface">
+          <div class="panel-head">
+            <div class="panel-title-row">
+              <h2 class="panel-title">Attack surface</h2>
+              <span class="count" id="surfaceCount">1,284 hosts · grouped by state</span>
+            </div>
+            <div class="panel-side"><span class="stamp" id="surfaceStamp">run #42 · 21 Dec 14:05</span></div>
+          </div>
+          <div class="surface-body">
+            <div class="surface-legend" id="surfaceLegend"></div>
+            <div class="surface-grid-wrap">
+              <div class="surface-grid" id="surfaceGrid" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="surface-foot">
+            <span>One cell per host, ordered by state</span>
+            <span id="surfaceMoved">23 hosts changed in this run</span>
+          </div>
+        </section>
+
+        <section class="panel table-panel">
+          <div class="panel-head">
+            <div class="panel-title-row">
+              <h2 class="panel-title">Subdomains</h2>
+              <span class="count" id="tableCount">1,284 total</span>
+            </div>
+            <div class="panel-side"><span class="dotline"><i class="dot ok"></i><span id="tableRun">run #42 · 21 Dec 14:05</span></span></div>
+          </div>
+
+          <div class="toolbar">
+            <label class="search">
+              <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <input id="search" type="search" placeholder="search host, IP, record" autocomplete="off" spellcheck="false" />
+              <kbd>/</kbd>
+            </label>
+            <div class="filter-chips" id="filterChips" role="group" aria-label="Filter by status"></div>
+            <label class="select">
+              <select id="diffSelect" aria-label="Diff against run"></select>
+              <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </label>
+            <div class="export-wrap">
+              <button class="btn btn-outline" id="exportBtn">
+                <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 18h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                Export report
+              </button>
+              <div class="menu" id="exportMenu" hidden>
+                <button data-format="csv">Download CSV <span>current view</span></button>
+                <button data-format="json">Download JSON <span>full records</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <colgroup>
+                <col class="c-mark" /><col class="c-host" /><col class="c-ip" /><col class="c-dns" /><col class="c-found" /><col class="c-status" /><col class="c-seen" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col"></th>
+                  <th scope="col">HOST</th>
+                  <th scope="col">IP ADDRESS</th>
+                  <th scope="col">DNS RECORDS</th>
+                  <th scope="col">FOUND BY</th>
+                  <th scope="col">STATUS</th>
+                  <th scope="col" class="right">LAST SEEN</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+            <div class="empty" id="tableEmpty" hidden>No hosts match this filter.</div>
+          </div>
+
+          <div class="table-foot">
+            <span id="tableFootLeft">Showing 12 of 1,284</span>
+            <span class="table-foot-note" id="tableFootNote">diff computed against run #41</span>
+            <span class="table-foot-note right">Export includes CSV and JSON for the current view</span>
+            <div class="pager">
+              <button id="prevPage" aria-label="Previous page">‹</button>
+              <span id="pageLabel">1 / 107</span>
+              <button id="nextPage" aria-label="Next page">›</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ---------------- right rail ---------------- -->
+      <aside class="col-rail">
+        <section class="panel latest" id="latestPanel">
+          <div class="panel-head">
+            <div class="panel-title-row">
+              <h2 class="panel-title">Latest run</h2>
+              <span class="pill complete" id="latestStatus">COMPLETE</span>
+            </div>
+            <div class="panel-side"><span class="run-id" id="latestId">#42</span></div>
+          </div>
+          <div class="latest-body" id="latestBody">
+            <p class="latest-sub" id="latestSub">Started 21 Dec 14:02:06 · took 3m 12s · 1,284 rows written</p>
+            <div class="stats" id="latestStats"></div>
+            <div class="spark">
+              <svg id="sparkline" viewBox="0 0 420 46" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div class="spark-cap"><span>SUBDOMAINS PER RUN · LAST 12 RUNS</span><span id="sparkRange">MIN 1,242 MAX 1,284</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel history">
+          <div class="panel-head">
+            <div class="panel-title-row">
+              <h2 class="panel-title">Run history</h2>
+              <span class="count" id="historyCount">12 stored</span>
+            </div>
+            <div class="panel-side"><button class="link" id="historyAll">view all</button></div>
+          </div>
+          <ul class="history-list" id="historyList"></ul>
+        </section>
+
+        <section class="panel diff">
+          <div class="panel-head">
+            <div class="panel-title-row"><h2 class="panel-title" id="diffTitle">Diff vs run #41</h2></div>
+            <div class="panel-side"><span class="stamp" id="diffAge">1 day</span></div>
+          </div>
+          <div class="diff-bar" id="diffBar"></div>
+          <div class="diff-legend" id="diffLegend"></div>
+          <p class="diff-note" id="diffNote"></p>
+        </section>
+
+        <section class="panel schedule">
+          <div class="panel-head">
+            <div class="panel-title-row"><h2 class="panel-title">Schedule</h2></div>
+            <div class="panel-side"><span class="dotline"><i class="dot ok"></i>cron active</span></div>
+          </div>
+          <code class="cron" id="cronLine">0 2 * * * · /opt/recon/run.sh &gt;&gt; logs/recon.log</code>
+          <div class="sched-row"><span>next run <b id="nextRun">22 Dec 02:00 UTC</b></span><b id="nextRunIn">11h 58m</b></div>
+          <div class="sched-row muted"><span id="retention">logs grep-filtered, gzip after 7 days</span><span id="logSize">6.2 MB</span></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <span id="footerLeft">subfinder 2.6.3 · dnsx 1.2.1 · db recon.db · 1,284 rows · resolvers 8 · threads 100 · last write 14:05:18</span>
+      <span class="footer-note">Proposed concept for Project 1 · Recon Automation Pipeline · Illustrative data, not a finished product</span>
+    </footer>
+  </div>
+</div>
+
+<!-- toast -->
+<div class="toast" id="toast" hidden><span id="toastText"></span></div>
+
+<!-- scope modal -->
+<div class="modal" id="scopeModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="scopeModalTitle">
+    <div class="modal-head">
+      <h2 id="scopeModalTitle">Authorized scope</h2>
+      <button class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <p class="modal-sub">Only these domains are enumerated, in demo and live mode alike. Wildcards are allowed (<code>*.lab.acme.test</code>).</p>
+    <ul class="modal-list" id="scopeList"></ul>
+    <form class="modal-form" id="scopeForm">
+      <input id="scopeInput" placeholder="lab.acme.test or *.lab.acme.test" autocomplete="off" spellcheck="false" />
+      <button class="btn btn-primary" type="submit">Add domain</button>
+    </form>
+    <p class="modal-error" id="scopeError" hidden></p>
+  </div>
+</div>
+
+<!-- schedule modal -->
+<div class="modal" id="scheduleModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
+    <div class="modal-head">
+      <h2 id="scheduleModalTitle">Schedule</h2>
+      <button class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <p class="modal-sub">A cron entry on the recon host. Changing it here updates the dashboard only — install the line with <code>crontab -e</code>.</p>
+    <form class="modal-form col" id="scheduleForm">
+      <label>Cron expression<input id="cronInput" value="0 2 * * *" spellcheck="false" /></label>
+      <label>Command<input id="commandInput" value="/opt/recon/run.sh >> logs/recon.log" spellcheck="false" /></label>
+      <div class="modal-actions">
+        <button class="btn" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- all runs modal -->
+<div class="modal" id="historyModal" hidden>
+  <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="modal-head">
+      <h2 id="historyModalTitle">All runs</h2>
+      <button class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="modal-table-wrap">
+      <table class="table modal-table">
+        <thead>
+          <tr><th>RUN</th><th>STARTED</th><th>STATUS</th><th class="right">HOSTS</th><th class="right">NEW</th><th class="right">CHANGED</th><th class="right">REMOVED</th><th class="right">TOOK</th></tr>
+        </thead>
+        <tbody id="historyModalBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- public lookup modal -->
+<div class="modal" id="lookupModal" hidden>
+  <div class="modal-card wide lookup-card" role="dialog" aria-modal="true" aria-labelledby="lookupTitle">
+    <div class="modal-head">
+      <h2 id="lookupTitle">Public lookup</h2>
+      <button class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <p class="modal-sub">Any domain, in the authorized scope or not. This reads <b>public certificate transparency logs</b> and <b>public DNS</b> only. It never connects to the hosts it lists: no port scans, no web requests, nothing is sent to their servers.</p>
+    <form class="lookup-bar" id="lookupForm">
+      <label class="search lookup-search">
+        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="lookupInput" placeholder="example.com" autocomplete="off" spellcheck="false" />
+      </label>
+      <button class="btn btn-primary" type="submit" id="lookupBtn">Lookup</button>
+    </form>
+    <p class="lookup-hint">To scan a domain you own, add it to the <button type="button" class="link" id="lookupScopeLink">authorized scope</button> instead — that is the only thing the pipeline itself enumerates.</p>
+    <div class="lookup-state" id="lookupState" hidden></div>
+    <div class="lookup-results" id="lookupResults" hidden>
+      <div class="lookup-meta">
+        <span id="lookupStats"></span>
+        <span class="lookup-source" id="lookupSource"></span>
+      </div>
+      <div class="lookup-toolbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input id="lookupSearch" placeholder="filter these results" autocomplete="off" spellcheck="false" />
+        </label>
+        <button class="btn btn-outline" id="lookupExport" type="button">
+          <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 18h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          Export CSV
+        </button>
+      </div>
+      <div class="lookup-table-wrap">
+        <table class="table modal-table lookup-table">
+          <thead>
+            <tr><th>HOST</th><th>IP ADDRESS</th><th>STATUS</th></tr>
+          </thead>
+          <tbody id="lookupBody"></tbody>
+        </table>
+      </div>
+      <p class="lookup-foot" id="lookupFoot"></p>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
